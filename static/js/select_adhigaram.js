@@ -105,6 +105,34 @@ function loadDropDown() {
             selectAdhigaram.options[selectAdhigaram.options.length] = new Option(district[i], district[i]);
         }
     }
+
+    var kuralNumberFilter = document.getElementById("kural-number-filter");
+    if (kuralNumberFilter) {
+        var kuralNumberInput = document.getElementById("kural-number-input");
+        var kuralNumberError = document.getElementById("kural-number-error");
+
+        kuralNumberFilter.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var kuralNumber = Number(kuralNumberInput.value);
+            if (!Number.isInteger(kuralNumber) || kuralNumber < 1 || kuralNumber > 1330) {
+                kuralNumberError.textContent = "குறள் எண்ணை 1 முதல் 1330 வரை உள்ளிடவும்.";
+                kuralNumberInput.focus();
+                return;
+            }
+
+            var targetPage = kuralNumberFilter.getAttribute("data-target");
+            if (!targetPage) {
+                kuralNumberError.textContent = "குறளை திறக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.";
+                return;
+            }
+
+            window.location.href = targetPage + "?kuralId=" + kuralNumber;
+        });
+
+        kuralNumberInput.addEventListener("input", function () {
+            kuralNumberError.textContent = "";
+        });
+    }
 }
 
 

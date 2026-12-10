@@ -48,6 +48,37 @@
 	color: black;
 }
 
+.kural-number-filter {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0 10px 10px;
+}
+
+.kural-number-filter label {
+	font-weight: 600;
+}
+
+.kural-number-filter input[type="number"] {
+	width: 110px;
+	padding: 5px;
+	font-size: 13px;
+	color: black;
+	background-color: white;
+	border: 1px solid black;
+}
+
+.kural-number-filter .filter-submit-btn {
+	margin: 0;
+}
+
+.kural-number-error {
+	flex-basis: 100%;
+	color: #b91c1c;
+	font-weight: 600;
+}
+
 .kural-container {
 	background: rgb(255, 240, 240);
 	border-radius: 20px;

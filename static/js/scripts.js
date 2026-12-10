@@ -1,4 +1,4 @@
-$("form[name=signup_form").submit(function (e) {
+$("form[name='signup_form']").submit(function (e) {
     var $form = $(this);
     var $error = $form.find(".error");
     var data = $form.serialize();
@@ -12,7 +12,10 @@ $("form[name=signup_form").submit(function (e) {
             window.location.href = "/index/";
         },
         error: function (resp) {
-            $error.text(resp.responseJSON.error).removeClass("error--hidden");
+            var message = resp.responseJSON && resp.responseJSON.error
+                ? resp.responseJSON.error
+                : "பதிவு செய்ய முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.";
+            $error.text(message).removeClass("error--hidden");
             console.log(resp);
         }
     });
@@ -20,7 +23,7 @@ $("form[name=signup_form").submit(function (e) {
 });
 
 
-$("form[name=login_form").submit(function (e) {
+$("form[name='login_form']").submit(function (e) {
     var $form = $(this);
     var $error = $form.find(".error");
     var data = $form.serialize();
@@ -34,7 +37,10 @@ $("form[name=login_form").submit(function (e) {
             window.location.href = "/index/";
         },
         error: function (resp) {
-            $error.text(resp.responseJSON.error).removeClass("error--hidden");
+            var message = resp.responseJSON && resp.responseJSON.error
+                ? resp.responseJSON.error
+                : "சேவையகத்தில் பிழை ஏற்பட்டது. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.";
+            $error.text(message).removeClass("error--hidden");
         }
     });
     e.preventDefault();
@@ -67,14 +73,6 @@ $("form[name=adhigaram_filter_form]").submit(function (e) {
     })
     e.preventDefault();
 });
-
-$(document).on("change", "#select_adhigaram", function () {
-    if ($(this).val() !== "") {
-        $("form[name=adhigaram_filter_form]").submit();
-    }
-});
-
-
 
 $("form[name=adhigaram_game_form").submit(function (e) {
     var $form = $(this);

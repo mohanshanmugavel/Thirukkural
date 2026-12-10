@@ -147,6 +147,7 @@ def get_kural_action(kural_id):
 def get_kural_audio(kural_id):
     import os
     import asyncio
+    import uuid
     from flask import jsonify, url_for
     from tts import text_to_speech
     from app import db
@@ -158,18 +159,21 @@ def get_kural_audio(kural_id):
     # 2. Check for pre-existing .wav file (backwards compatibility)
     wav_filename = f"kural{kural_id}.wav"
     wav_filepath = os.path.join(static_audio_dir, wav_filename)
-    if os.path.exists(wav_filepath):
+    if os.path.isfile(wav_filepath) and os.path.getsize(wav_filepath) > 0:
         audio_url = url_for('static', filename=f'audio/{wav_filename}')
         return jsonify({"audio_url": audio_url}), 200
 
     # 3. Check for pre-existing generated .mp3 file
     mp3_filename = f"kural{kural_id}.mp3"
     mp3_filepath = os.path.join(static_audio_dir, mp3_filename)
-    if os.path.exists(mp3_filepath):
+    if os.path.isfile(mp3_filepath) and os.path.getsize(mp3_filepath) > 0:
         audio_url = url_for('static', filename=f'audio/{mp3_filename}')
         return jsonify({"audio_url": audio_url}), 200
 
     # 4. Generate TTS if not found
+    temp_filepath = os.path.join(
+        static_audio_dir, f".{mp3_filename}.{uuid.uuid4().hex}.tmp.mp3"
+    )
     try:
         kural_data = db['kural_data']
         query = {"kural_id": kural_id}
@@ -185,16 +189,29 @@ def get_kural_audio(kural_id):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            loop.run_until_complete(text_to_speech(
+            generated_filepath = loop.run_until_complete(text_to_speech(
                 text=full_text,
                 voice='ta-IN-ValluvarNeural',
                 rate='-12%',
-                output_filename=mp3_filepath
+                output_filename=temp_filepath
             ))
         finally:
             loop.close()
 
+        if (
+            not generated_filepath
+            or not os.path.isfile(temp_filepath)
+            or os.path.getsize(temp_filepath) == 0
+        ):
+            raise RuntimeError("Text-to-speech returned no audio data")
+
+        os.replace(temp_filepath, mp3_filepath)
     except Exception as e:
+        if os.path.exists(temp_filepath):
+            try:
+                os.remove(temp_filepath)
+            except OSError as cleanup_error:
+                app.logger.warning("Could not remove temporary audio file: %s", cleanup_error)
         return jsonify({"error": f"TTS API Exception: {str(e)}"}), 500
 
     audio_url = url_for('static', filename=f'audio/{mp3_filename}')

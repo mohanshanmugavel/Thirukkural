@@ -96,6 +96,12 @@
                                 <input type="submit" class="filter-submit-btn" value="வகைப்படுத்து">
                             </form>
                         </div>
+                        <form class="kural-number-filter" id="kural-number-filter" data-target="/play_kural" novalidate>
+                            <label for="kural-number-input">குறள் எண்ணால் தேடுக</label>
+                            <input id="kural-number-input" type="number" min="1" max="1330" step="1" inputmode="numeric" placeholder="1 - 1330">
+                            <button type="submit" class="filter-submit-btn">குறள் தேடு</button>
+                            <span id="kural-number-error" class="kural-number-error" aria-live="polite"></span>
+                        </form>
                         <div class="kural-container">
                             <div class="adigaram-row" id="adigaram-collections">
                                 <a href="/play_kural?kuralId=1" id="select-kural-1">

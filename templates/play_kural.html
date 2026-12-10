@@ -505,6 +505,7 @@
         var r1SelectedAnswer = null;
         var r1CorrectAnswer = "";
         var r1AnswerIndex = 0;
+        var r2AssignedPoolIndices = [];
 
         var roundScores = {
             r1: 0,
@@ -592,13 +593,23 @@
                 radio.value = opt;
                 radio.id = "opt_" + idx;
                 radio.className = "option-input";
-                radio.onchange = function () { r1SelectedAnswer = opt; };
+                function selectOption() {
+                    r1SelectedAnswer = opt;
+                    optionsRow.querySelectorAll(".option-div").forEach(function (optionDiv) {
+                        optionDiv.classList.toggle("option-selected", optionDiv === div);
+                    });
+                }
+                radio.onchange = selectOption;
 
                 var label = document.createElement("label");
                 label.htmlFor = "opt_" + idx;
                 label.className = "option-label";
                 label.innerText = opt;
 
+                div.onclick = function (event) {
+                    if (event.target !== radio) radio.checked = true;
+                    selectOption();
+                };
                 div.appendChild(radio);
                 div.appendChild(label);
                 optionsRow.appendChild(div);
@@ -646,11 +657,34 @@
             var words1 = kuralData.line1.split(" ");
             var words2 = kuralData.line2.split(" ");
             r2OriginalWords = words1.concat(words2);
+            for (let slotIdx = 0; slotIdx < 7; slotIdx++) {
+                let slotEl = document.getElementById("r2Slot" + slotIdx);
+                if (!slotEl) continue;
+                slotEl.ondragover = function (event) {
+                    event.preventDefault();
+                    slotEl.classList.add("drop-target");
+                };
+                slotEl.ondragleave = function () {
+                    slotEl.classList.remove("drop-target");
+                };
+                slotEl.ondrop = function (event) {
+                    event.preventDefault();
+                    slotEl.classList.remove("drop-target");
+                    if (!event.dataTransfer) return;
+                    var poolIndexText = event.dataTransfer.getData("text/plain");
+                    if (!poolIndexText) return;
+
+                    var poolIdx = Number(poolIndexText);
+                    if (!Number.isInteger(poolIdx) || poolIdx < 0 || poolIdx >= r2ShuffledWords.length) return;
+                    assignWordToSlot(r2ShuffledWords[poolIdx], poolIdx, slotIdx);
+                };
+            }
             resetRound2();
         }
 
         function resetRound2() {
             r2AssignedSlots = [null, null, null, null, null, null, null];
+            r2AssignedPoolIndices = [null, null, null, null, null, null, null];
             for (var i = 0; i < 7; i++) {
                 var sEl = document.getElementById("r2Slot" + i);
                 if (sEl) {
@@ -668,9 +702,24 @@
 
             r2ShuffledWords.forEach((word, idx) => {
                 var div = document.createElement("div");
-                div.className = "word word-col" + (r2AssignedSlots.includes(word) ? " word-selected" : "");
+                var isSelected = r2AssignedPoolIndices.includes(idx);
+                div.className = "word word-col" + (isSelected ? " word-selected" : "");
                 div.id = "poolWord_" + idx;
+                div.draggable = !isSelected;
                 div.onclick = function () { assignWordToSlot(word, idx); };
+                div.ondragstart = function (event) {
+                    if (r2AssignedPoolIndices.includes(idx)) {
+                        event.preventDefault();
+                        return;
+                    }
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", String(idx));
+                };
+                div.ondragend = function () {
+                    document.querySelectorAll(".drop-target").forEach(function (slot) {
+                        slot.classList.remove("drop-target");
+                    });
+                };
 
                 var p = document.createElement("p");
                 p.className = "text";
@@ -681,12 +730,18 @@
             });
         }
 
-        function assignWordToSlot(word, poolIdx) {
-            var emptySlotIdx = r2AssignedSlots.indexOf(null);
-            if (emptySlotIdx === -1) return;
+        function assignWordToSlot(word, poolIdx, targetSlotIdx) {
+            var slotIdx = targetSlotIdx === undefined ? r2AssignedSlots.indexOf(null) : targetSlotIdx;
+            if (
+                !Number.isInteger(slotIdx)
+                || slotIdx < 0
+                || slotIdx >= r2AssignedSlots.length
+                || r2AssignedPoolIndices.includes(poolIdx)
+            ) return;
 
-            r2AssignedSlots[emptySlotIdx] = word;
-            var slotEl = document.getElementById("r2Slot" + emptySlotIdx);
+            r2AssignedSlots[slotIdx] = word;
+            r2AssignedPoolIndices[slotIdx] = poolIdx;
+            var slotEl = document.getElementById("r2Slot" + slotIdx);
             slotEl.innerText = word;
             slotEl.className = "word word-row slot-assigned";
 
@@ -695,9 +750,10 @@
 
         function unassignSlot(slotIdx) {
             var word = r2AssignedSlots[slotIdx];
-            if (!word) return;
+            if (word === null) return;
 
             r2AssignedSlots[slotIdx] = null;
+            r2AssignedPoolIndices[slotIdx] = null;
             var slotEl = document.getElementById("r2Slot" + slotIdx);
             slotEl.innerText = "";
             slotEl.className = "word word-row";

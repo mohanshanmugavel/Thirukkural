@@ -46,6 +46,20 @@
 
 .word-col {
     margin: 5px 0px 5px 0px;
+    cursor: grab;
+}
+
+.word-col:active {
+    cursor: grabbing;
+}
+
+.word-row.slot-assigned {
+    cursor: pointer;
+}
+
+.word-row.drop-target {
+    background-color: #dbeafe;
+    outline: 3px dashed #2563eb;
 }
 
 .text {

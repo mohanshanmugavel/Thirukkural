@@ -3,13 +3,18 @@ from functools import wraps
 import pymongo
 import os
 import ssl
+import sys
+from dotenv import load_dotenv
 
 app = Flask(__name__)
 app.secret_key=b'\xf3\xc0\xcd\x1c\x147\x96C\xecf\xdf\x02H\x1c\xa6\xa6'
 
 
 
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "env"), override=False)
 CONNECTION_STRING = os.getenv("STRING")
+if not CONNECTION_STRING:
+    raise RuntimeError("Set the STRING environment variable or add it to the local env file.")
 client = pymongo.MongoClient(CONNECTION_STRING)
 db = client.thirukkural_pazhagu
 
@@ -24,6 +29,9 @@ def login_required(f):
     return wrap
 
 #Routes
+if __name__ == "__main__":
+    sys.modules.setdefault("app", sys.modules[__name__])
+
 from user import routes
 
 @app.route('/')
